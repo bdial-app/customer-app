@@ -6,6 +6,8 @@ import { useAppDispatch } from "./useAppStore";
 import { useCreateConversation } from "./useChat";
 import { openChat } from "@/store/slices/chatSlice";
 import { store } from "@/store";
+import { trackEvent, type SourceType } from "@/utils/analytics-collector";
+import { noteValueMoment } from "@/utils/app-review";
 
 export interface EnquiryTarget {
   providerId: string;
@@ -19,6 +21,8 @@ export interface EnquiryTarget {
   currency?: string;
   /** Overrides the default first message, e.g. to claim an offer. */
   message?: string;
+  /** Where the customer found the item, for the business's lead analytics. */
+  source?: SourceType;
 }
 
 /**
@@ -37,6 +41,13 @@ export const useProductEnquiry = () => {
         // Re-check after auth — the customer may have signed in as this business.
         const currentUser = store.getState().auth.user;
         if (currentUser && target.providerUserId && currentUser.id === target.providerUserId) return;
+
+        // Counted on the tap, like the business page's Message button.
+        trackEvent(target.providerId, "chat_initiated", {
+          entityId: target.productId,
+          source: target.source ?? "direct",
+        });
+        noteValueMoment("chat");
 
         const noun = target.productType === "service" ? "this service" : "this product";
         createConversation(

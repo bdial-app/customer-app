@@ -14,6 +14,7 @@ import {
 } from "@/hooks/useWhatsAppConsent";
 import { hasOpenOverlay, subscribeBackStack } from "@/hooks/useBackDismiss";
 import { readBusinessTour, subscribeBusinessTour } from "@/utils/business-tour";
+import { claimSessionPrompt, sessionPromptTaken } from "@/utils/session-prompt";
 
 /** Give the app a moment to settle before asking anything. */
 const SETTLE_MS = 4000;
@@ -42,6 +43,8 @@ export default function WhatsAppConsentPrompter() {
   // Wait until nothing else is on screen and the business tour is out of the way.
   useEffect(() => {
     if (!isOwner || onboarding || !data?.shouldPrompt || open || answered.current || !user?.id) return;
+    // Another pop-up already had this session; ask next time.
+    if (sessionPromptTaken()) return;
     const userId = user.id;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const tourDone = () => {
@@ -51,7 +54,7 @@ export default function WhatsAppConsentPrompter() {
     const tryOpen = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        if (!hasOpenOverlay() && tourDone()) setOpen(true);
+        if (!hasOpenOverlay() && tourDone() && claimSessionPrompt("whatsapp")) setOpen(true);
       }, SETTLE_MS);
     };
     tryOpen();

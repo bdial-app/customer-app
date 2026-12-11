@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useRef, useCallback } from "react";
-import { trackEvent, trackDuration } from "@/utils/analytics-collector";
+import { trackEvent, trackDuration, type SourceType } from "@/utils/analytics-collector";
 import { noteValueMoment } from "@/utils/app-review";
-
-type SourceType = "home_feed" | "explore" | "search" | "direct" | "saved" | "chat" | "product_link";
 
 /**
  * Tracks a provider profile view + time spent.
@@ -73,8 +71,9 @@ export function useTrackAction(providerId: string | undefined) {
     },
     trackDirection: () => track("direction_clicked"),
     trackShare: () => track("share_clicked"),
-    trackSave: () => {
-      track("saved");
+    /** Pass the product id when a product (not the business) is saved. */
+    trackSave: (entityId?: string) => {
+      track("saved", entityId);
       noteValueMoment("save");
     },
     trackUnsave: () => track("unsaved"),

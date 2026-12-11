@@ -45,7 +45,7 @@ const PicksForYouProducts = ({
   const supporting = rest.slice(0, 3);
 
   const handleOpen = (id: string) =>
-    router.push(productHref({ id }));
+    router.push(productHref({ id }, { src: "home_feed" }));
 
   if (isLoading) {
     return (

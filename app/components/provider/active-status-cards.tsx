@@ -311,7 +311,7 @@ export const ActiveBoostBanner = ({ sponsorships, compact, onManage }: ActiveBoo
           <div className="flex items-center gap-3 flex-wrap mb-4">
             <div className="flex items-center gap-1 bg-white/15 rounded-full px-2 py-1">
               <IonIcon icon={eyeOutline} className="text-yellow-200 text-[10px]" />
-              <span className="text-[9px] text-white font-medium">5× more views</span>
+              <span className="text-[9px] text-white font-medium">Shown first nearby</span>
             </div>
             <div className="flex items-center gap-1 bg-white/20 rounded-full px-2 py-1">
               <IonIcon icon={pulseOutline} className="text-yellow-200 text-[10px]" />

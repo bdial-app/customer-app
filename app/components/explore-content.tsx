@@ -884,18 +884,21 @@ const SEGMENTS: { key: ExploreSegment; label: string; icon: string; active: stri
 
 const SEGMENT_KEY = EXPLORE_SEGMENT_KEY;
 const SEGMENT_EVENT = EXPLORE_SEGMENT_EVENT;
+// Explore opens on Products unless this session already picked a section. The
+// server render uses the same default, so a fresh visit hydrates without a mismatch.
+const DEFAULT_SEGMENT: ExploreSegment = "products";
 
 const readSegment = (): ExploreSegment => {
   try {
     const v = sessionStorage.getItem(SEGMENT_KEY);
     if (v === "products" || v === "services" || v === "businesses") return v;
   } catch {}
-  return "businesses";
+  return DEFAULT_SEGMENT;
 };
 
 const ExploreContent = memo(() => {
   const [segment, setSegment] = useState<ExploreSegment>(() =>
-    typeof window === "undefined" ? "businesses" : readSegment(),
+    typeof window === "undefined" ? DEFAULT_SEGMENT : readSegment(),
   );
   // Segments stay mounted once opened, so their scroll and loaded pages survive a switch.
   const [visited, setVisited] = useState<Set<ExploreSegment>>(() => new Set([segment]));

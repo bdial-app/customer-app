@@ -14,7 +14,8 @@ interface ProductCardProps {
   /** rail: fixed width for horizontal shelves · grid: fills its column */
   variant?: "rail" | "grid";
   isSaved: boolean;
-  onToggleSave: (id: string) => void;
+  /** Gets the item too, so a save can be credited to its seller. */
+  onToggleSave: (id: string, item?: CatalogItem) => void;
   priority?: boolean;
   /** Show a "Trending" ribbon (the trending shelf passes this). */
   showTrending?: boolean;
@@ -84,7 +85,7 @@ const ProductCard = memo(function ProductCard({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            onToggleSave(item.id);
+            onToggleSave(item.id, item);
           }}
           className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 dark:bg-slate-900/70 backdrop-blur-sm shadow-sm flex items-center justify-center active:scale-[0.8] transition-transform"
         >

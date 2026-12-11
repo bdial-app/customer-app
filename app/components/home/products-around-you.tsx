@@ -86,7 +86,7 @@ const ProductsAroundYou = () => {
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          toggle(item.id);
+                          toggle(item.id, item);
                         }}
                         className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 flex items-center justify-center active:scale-75 transition-transform"
                       >

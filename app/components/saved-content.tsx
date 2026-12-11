@@ -84,7 +84,7 @@ const SavedContent = memo(({ isActive }: SavedContentProps) => {
     if (item.itemType === "provider") {
       router.push(businessHref({ id: item.itemId }));
     } else {
-      router.push(productHref({ id: item.itemId }));
+      router.push(productHref({ id: item.itemId }, { src: "saved" }));
     }
   };
 
@@ -300,7 +300,7 @@ const SavedContent = memo(({ isActive }: SavedContentProps) => {
                             : "bg-amber-500 text-white"
                         }`}
                       >
-                        {item.itemType === "provider" ? "Provider" : "Product"}
+                        {item.itemType === "provider" ? "Provider" : item.productType === "service" ? "Service" : "Product"}
                       </div>
                     </div>
 
@@ -449,7 +449,7 @@ const SavedContent = memo(({ isActive }: SavedContentProps) => {
                           : "bg-amber-500 text-white"
                       }`}
                     >
-                      {item.itemType === "provider" ? "Provider" : "Product"}
+                      {item.itemType === "provider" ? "Provider" : item.productType === "service" ? "Service" : "Product"}
                     </div>
                   </div>
                   <div className="p-2.5">

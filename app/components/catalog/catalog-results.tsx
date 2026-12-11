@@ -7,13 +7,17 @@ import type { CatalogItem, CatalogType } from "@/services/catalog.service";
 import { useCatalogBrowse, useCatalogLocation, useSavedProducts } from "@/hooks/useCatalog";
 import { useProductEnquiry } from "@/hooks/useProductEnquiry";
 import { useAppSelector } from "@/hooks/useAppStore";
+import type { SourceType } from "@/utils/analytics-collector";
 import ProductCard, { ProductCardSkeleton } from "./product-card";
 import { ServiceListCard, ServiceListSkeleton } from "./service-card";
 import CatalogFilterSheet from "./catalog-filter-sheet";
 import { activeFilterCount, DEFAULT_FILTERS, SORT_OPTIONS, typeNoun, type CatalogFilters } from "./catalog-utils";
 
-/** Saved hearts and one-tap enquiry, shared by every catalog card. */
-export const useCatalogCardActions = () => {
+/**
+ * Saved hearts and one-tap enquiry, shared by every catalog card. `source`
+ * attributes enquiries; it defaults to "explore", as the cards' links do.
+ */
+export const useCatalogCardActions = (source: SourceType = "explore") => {
   const { isSaved, toggle } = useSavedProducts();
   const { enquire, pendingProductId } = useProductEnquiry();
   const userId = useAppSelector((state) => state.auth.user?.id);
@@ -34,9 +38,10 @@ export const useCatalogCardActions = () => {
           photoUrl: item.photoUrl,
           price: item.price,
           currency: item.currency,
+          source,
         }),
     }),
-    [isSaved, toggle, userId, pendingProductId, enquire],
+    [isSaved, toggle, userId, pendingProductId, enquire, source],
   );
 };
 

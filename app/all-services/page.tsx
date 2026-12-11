@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "All Services - Tijarah",
+  title: "All Businesses - Tijarah",
   description: "Browse all available services and find trusted businesses near you on Tijarah",
 };
 

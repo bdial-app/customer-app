@@ -22,7 +22,8 @@ import { formatPrice, itemDistance, itemLocation, productHref } from "./catalog-
 interface ServiceCardProps {
   item: CatalogItem;
   isSaved: boolean;
-  onToggleSave: (id: string) => void;
+  /** Gets the item too, so a save can be credited to its seller. */
+  onToggleSave: (id: string, item?: CatalogItem) => void;
   onEnquire: (item: CatalogItem) => void;
   /** True while this card's enquiry chat is opening. */
   enquiring?: boolean;
@@ -72,7 +73,7 @@ const SaveButton = ({ item, isSaved, onToggleSave, className }: Pick<ServiceCard
     onClick={(e) => {
       e.preventDefault();
       e.stopPropagation();
-      onToggleSave(item.id);
+      onToggleSave(item.id, item);
     }}
     className={`rounded-full flex items-center justify-center active:scale-[0.8] transition-transform ${className}`}
   >

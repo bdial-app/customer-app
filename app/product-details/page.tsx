@@ -14,6 +14,7 @@ import {
   heart,
   shareSocial,
   chatbubbleOutline,
+  callOutline,
   checkmarkCircle,
   chevronForward,
   star,
@@ -45,6 +46,7 @@ import { catalogHref } from "../components/catalog/catalog-utils";
 import { businessHref, productPath } from "@/utils/share-links";
 import { OfferBanner, OfferSheet, claimMessage, type OfferLike } from "../components/offers/offer-ui";
 import { trackAdEvent } from "@/services/explore.service";
+import { ANALYTICS_SOURCES } from "@/utils/analytics-collector";
 
 // Fields the product API returns that the shared service types don't declare.
 type ProviderWithCoords = ProductProviderSummary & {
@@ -108,13 +110,6 @@ export default function ProductDetailsPage() {
   const { isDark } = useTheme();
   const { enquire, isPending: isCreatingChat } = useProductEnquiry();
 
-  const handleToggleSaved = () => {
-    requireAuth(() => {
-      triggerHaptic(liked ? "light" : "medium");
-      toggleSaved.mutate({ itemId: id, itemType: "product" });
-    });
-  };
-
   const product: ProductDetail | undefined = data?.product;
   const provider: ProviderWithCoords | null = data?.provider ?? null;
   const isOwnProduct = Boolean(user && provider && user.id === provider.userId);
@@ -124,7 +119,11 @@ export default function ProductDetailsPage() {
   const [openOffer, setOpenOffer] = useState<OfferLike | null>(null);
 
   // ─── Analytics Tracking ─────────────────────────────────────────
-  const source = (searchParams.get("src") as ViewSource | null) || "direct";
+  // Only sources the API accepts: an unknown one would drop the whole event batch.
+  const srcParam = searchParams.get("src");
+  const source: ViewSource = (ANALYTICS_SOURCES as readonly string[]).includes(srcParam ?? "")
+    ? (srcParam as ViewSource)
+    : "direct";
   // The guided tour opens a real product as an example — that isn't a real view, so don't count it.
   const inTour = searchParams.get("tour") === "1";
   useTrackProductView(
@@ -132,9 +131,18 @@ export default function ProductDetailsPage() {
     isOwnProduct || inTour ? undefined : id,
     source,
   );
-  const { trackShare, trackSave, trackChat, trackCall } = useTrackAction(
+  // Enquiries are tracked by useProductEnquiry itself, so no trackChat here.
+  const { trackShare, trackSave, trackCall } = useTrackAction(
     isOwnProduct ? undefined : provider?.id,
   );
+
+  const handleToggleSaved = () => {
+    requireAuth(() => {
+      if (!liked) trackSave(id);
+      triggerHaptic(liked ? "light" : "medium");
+      toggleSaved.mutate({ itemId: id, itemType: "product" });
+    });
+  };
   // Built in the background once the page has data, so the tap shares at once.
   const { share: shareProduct, busy: sharing } = useShareProduct(id, { asOwner: isOwnProduct });
 
@@ -632,6 +640,28 @@ export default function ProductDetailsPage() {
           >
             <IonIcon icon={liked ? heart : heartOutline} className={`w-[22px] h-[22px] ${liked ? "text-red-500" : "text-gray-600 dark:text-slate-300"}`} />
           </button>
+          {/* Call the seller: the number is for signed-in customers only, as on the business page */}
+          {provider?.contactNumber?.trim() &&
+            (user ? (
+              <a
+                href={`tel:${provider.contactNumber}`}
+                onClick={() => trackCall()}
+                aria-label={`Call ${provider.brandName}`}
+                className="shrink-0 flex items-center justify-center gap-1.5 px-4 rounded-2xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-sm font-semibold text-gray-700 dark:text-slate-200 active:scale-95 transition-transform"
+              >
+                <IonIcon icon={callOutline} className="w-[18px] h-[18px]" />
+                Call
+              </a>
+            ) : (
+              <button
+                onClick={() => requireAuth()}
+                aria-label={`Sign in to call ${provider.brandName}`}
+                className="shrink-0 flex items-center justify-center gap-1.5 px-4 rounded-2xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-sm font-semibold text-gray-700 dark:text-slate-200 active:scale-95 transition-transform"
+              >
+                <IonIcon icon={callOutline} className="w-[18px] h-[18px]" />
+                Call
+              </button>
+            ))}
           <button
             onClick={() => {
               if (!provider?.id || !product) return;
@@ -644,6 +674,7 @@ export default function ProductDetailsPage() {
                 photoUrl: product.photoUrl,
                 price: product.price,
                 currency: product.currency,
+                source,
               });
             }}
             disabled={isCreatingChat}
@@ -676,6 +707,7 @@ export default function ProductDetailsPage() {
               price: product.price,
               currency: product.currency,
               message: claimMessage(o, product.name),
+              source,
             })
           }
         />

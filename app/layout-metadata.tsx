@@ -19,7 +19,7 @@ export const createAccountMetadata: Metadata = {
 };
 
 export const allServicesMetadata: Metadata = {
-  title: "All Services - Tijarah",
+  title: "All Businesses - Tijarah",
   description: "Browse all available services and find trusted businesses near you on Tijarah",
 };
 
