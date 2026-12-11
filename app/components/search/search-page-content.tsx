@@ -133,7 +133,7 @@ const SearchPageContent = () => {
         router.push(`${ROUTE_PATH.PROVIDER_DETAILS}?id=${suggestion.id}`);
       } else if (suggestion.type === "product") {
         // Navigate directly to the product page
-        router.push(`${ROUTE_PATH.PRODUCT_DETAILS}?id=${suggestion.id}`);
+        router.push(`${ROUTE_PATH.PRODUCT_DETAILS}?id=${suggestion.id}&src=search`);
       } else {
         // Category: navigate to all-services filtered by this category
         router.push(`${ROUTE_PATH.ALL_SERVICES}?categoryIds=${suggestion.id}`);

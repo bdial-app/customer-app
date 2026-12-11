@@ -32,10 +32,11 @@ export const useSearchResults = (
       // For paginated type-specific queries
       const activeType = searchParams.type || "all";
       if (activeType === "all") return undefined; // "All" tab shows limited results, no pagination
+      // Services come back in `products` (productType "service"), with their own total.
       const section =
         activeType === "providers"
           ? lastPage.providers
-          : activeType === "products"
+          : activeType === "products" || activeType === "services"
             ? lastPage.products
             : lastPage.categories;
       const totalPages = Math.ceil(section.total / (searchParams.limit || 10));

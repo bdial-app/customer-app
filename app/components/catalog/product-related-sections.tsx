@@ -11,7 +11,7 @@ import ProductCard, { ProductCardSkeleton } from "./product-card";
 import { ServiceListCard, ServiceListSkeleton } from "./service-card";
 import { useCatalogCardActions } from "./catalog-results";
 import { catalogHref, typeNoun } from "./catalog-utils";
-import { businessHref } from "@/utils/share-links";
+import { catalogueHref } from "@/utils/share-links";
 
 /** The detail endpoint's same-seller items, in the shape catalog cards take. */
 const fromSellerItem = (
@@ -101,7 +101,7 @@ export function MoreFromSeller({
         icon={storefront}
         iconClass="text-amber-500"
         title={`More from ${provider.brandName}`}
-        href={businessHref(provider)}
+        href={catalogueHref(provider)}
       />
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
         {items.map((item) => (

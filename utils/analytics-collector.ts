@@ -21,14 +21,18 @@ type EventType =
   | "review_read"
   | "tab_switched";
 
-type SourceType =
-  | "home_feed"
-  | "explore"
-  | "search"
-  | "direct"
-  | "saved"
-  | "chat"
-  | "product_link";
+/** The only sources the API accepts; anything else fails the whole batch. */
+export const ANALYTICS_SOURCES = [
+  "home_feed",
+  "explore",
+  "search",
+  "direct",
+  "saved",
+  "chat",
+  "product_link",
+] as const;
+
+export type SourceType = (typeof ANALYTICS_SOURCES)[number];
 
 interface QueuedEvent {
   providerId: string;

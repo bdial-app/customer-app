@@ -19,7 +19,7 @@ const ROWS = 4;
 const ServicesAroundYou = () => {
   const { items, total, isLoading, isError, hasLocation, area, sort } = useCatalogList("service", "around", ROWS);
   const { city } = useCatalogLocation();
-  const actions = useCatalogCardActions();
+  const actions = useCatalogCardActions("home_feed");
 
   if (isError || (!isLoading && items.length < 2)) return null;
 

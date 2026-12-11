@@ -20,6 +20,8 @@ export interface SavedItemData {
   isActive?: boolean;
   providerId?: string;
   providerName?: string;
+  /** Products only: whether the saved item is a product or a service. */
+  productType?: "product" | "service";
 }
 
 export interface SavedItemId {

@@ -6,6 +6,7 @@ import {
   getCatalogShelves,
   getSimilarItems,
   type CatalogBrowseParams,
+  type CatalogItem,
   type CatalogLocation,
   type CatalogType,
 } from "@/services/catalog.service";
@@ -13,6 +14,9 @@ import { useAppSelector } from "./useAppStore";
 import { useSavedItemIds, useToggleSaved } from "./useSavedItems";
 import { useAuthGate } from "./useAuthGate";
 import { triggerHaptic } from "@/utils/haptics";
+import { trackEvent } from "@/utils/analytics-collector";
+import { store } from "@/store";
+import { noteValueMoment } from "@/utils/app-review";
 
 /**
  * Where the customer is, for ranking and distance labels: the signed-in
@@ -113,10 +117,19 @@ export const useSavedProducts = () => {
     [savedIds],
   );
 
+  // Pass the item's seller so a save counts in their analytics (saves only,
+  // as on the business page; an owner saving their own item isn't counted).
   const toggle = useCallback(
-    (id: string) =>
+    (id: string, seller?: Pick<CatalogItem, "providerId" | "providerUserId">) =>
       requireAuth(() => {
-        triggerHaptic(savedSet.has(id) ? "light" : "medium");
+        const saving = !savedSet.has(id);
+        // Read after auth: a guest may have just signed in as this seller.
+        const userId = store.getState().auth.user?.id;
+        if (saving && seller?.providerId && seller.providerUserId !== userId) {
+          trackEvent(seller.providerId, "saved", { entityId: id });
+          noteValueMoment("save");
+        }
+        triggerHaptic(saving ? "medium" : "light");
         toggleSaved.mutate({ itemId: id, itemType: "product" });
       }),
     [requireAuth, savedSet, toggleSaved],

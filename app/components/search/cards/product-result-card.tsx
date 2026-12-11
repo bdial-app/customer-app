@@ -32,7 +32,7 @@ const ProductResultCard = ({ product, index }: Props) => {
       transition={{ delay: Math.min(index, 8) * 0.04, duration: 0.3 }}
       onClick={() => {
         reportSponsored("click", product.sponsoredListingId, "search_result");
-        router.push(productHref(product));
+        router.push(productHref(product, { src: "search" }));
       }}
       className={`h-full flex flex-col cursor-pointer bg-white dark:bg-slate-800 rounded-2xl overflow-hidden active:scale-[0.97] transition-transform duration-150 ${
         sponsored

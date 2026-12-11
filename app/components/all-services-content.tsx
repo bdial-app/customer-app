@@ -311,11 +311,11 @@ const AllServicesContent = ({ isSheet = false }: { isSheet?: boolean }) => {
             </button>
             <div className="flex-1">
               <h1 className="text-lg font-bold text-gray-900 dark:text-white">
-                {initialSearch || (sinceDays ? "New Arrivals" : "All Services")}
+                {initialSearch || (sinceDays ? "New Arrivals" : "All Businesses")}
               </h1>
               {!isProvidersLoading && (
                 <p className="text-[11px] text-gray-400 dark:text-slate-500 -mt-0.5">
-                  {totalCount} {totalCount === 1 ? "service" : "services"} found
+                  {totalCount} {totalCount === 1 ? "business" : "businesses"} found
                   {addressData?.city ? ` in ${addressData.city}` : ""}
                 </p>
               )}
