@@ -83,15 +83,15 @@ const SponsoredCarousel = ({
   if (!isLoading && (!Array.isArray(providers) || providers.length === 0)) return null;
 
   return (
-    <section className="mb-2" aria-label="Featured businesses">
+    <section className="mb-2" aria-label="Sponsored businesses">
       {/* Section header: these are paid placements, so say so plainly. */}
       <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
         <span className="relative w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 flex items-center justify-center shadow-md shadow-amber-500/30 ring-1 ring-inset ring-white/40">
           <Crown className="w-[18px] h-[18px] text-white" strokeWidth={2.3} fill="currentColor" fillOpacity={0.3} />
         </span>
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">Featured Businesses</h2>
-          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Promoted by businesses near you</p>
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">Sponsored near you</h2>
+          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Local businesses paying to be seen first</p>
         </div>
       </div>
 
@@ -152,7 +152,7 @@ const SponsoredCarousel = ({
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between">
                       <span className="inline-flex items-center gap-1 pl-1.5 pr-2 py-[3px] rounded-full bg-slate-950/60 backdrop-blur-md text-amber-300 text-[10.5px] font-bold ring-1 ring-amber-300/40">
                         <Crown className="w-3 h-3" strokeWidth={2.4} fill="currentColor" fillOpacity={0.35} />
-                        Featured
+                        Sponsored
                       </span>
                       {provider.verified && (
                         <span className="w-6 h-6 rounded-full bg-white/95 flex items-center justify-center shadow-sm" aria-label="Verified">

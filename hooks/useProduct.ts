@@ -10,6 +10,7 @@ import {
   UpdateProductPayload,
 } from "@/services/product.service";
 import { PROVIDER_STATUS_KEY } from "./useMyProvider";
+import { BOOST_TRIAL_KEY } from "./useBoostTrial";
 
 export const useProduct = (id: string) => {
   return useQuery<ProductDetailsResponse>({
@@ -28,6 +29,9 @@ export const useMyProducts = (enabled = true) =>
 
 const invalidateProductQueries = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: MY_PRODUCTS_KEY });
+  // A catalogue change can earn (and start) the free first boost.
+  qc.invalidateQueries({ queryKey: BOOST_TRIAL_KEY });
+  qc.invalidateQueries({ queryKey: ["my-sponsorships"] });
   qc.invalidateQueries({ queryKey: PROVIDER_STATUS_KEY });
   qc.invalidateQueries({ queryKey: ["provider-details"] });
 };

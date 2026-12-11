@@ -100,6 +100,8 @@ const ProviderSponsorTab = () => {
   // again so the provider can't pay twice for an overlapping boost.
   const activeTypeUntil = new Map<string, string>();
   for (const s of activeSponsorships) {
+    // The free trial doesn't block buying: the server allows it too.
+    if (s.isTrial) continue;
     const prev = activeTypeUntil.get(s.type);
     if (!prev || new Date(s.endsAt) > new Date(prev)) activeTypeUntil.set(s.type, s.endsAt);
   }
@@ -283,7 +285,7 @@ const ProviderSponsorTab = () => {
                   <IonIcon icon={typeIcons[selectedPlan.type]} className="text-white text-2xl" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-800 dark:text-white">{selectedPlan.name}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{selectedPlan.duration} days · {typeLabels[selectedPlan.type]} placement</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Up to {selectedPlan.duration} days · about ₹{perDay(selectedPlan)} a day</p>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-700 rounded-2xl p-4 mb-4 space-y-2">
@@ -579,28 +581,22 @@ const BoostAnalyticsDashboard = ({ sponsorships }: { sponsorships: SponsoredList
 
 // ─── Plan Card ──────────────────────────────────────────────────────
 
-const boostBenefits: Record<string, { where: string; benefit: string; tip: string }> = {
-  carousel: {
-    where: "Homepage featured carousel",
-    benefit: "Your business is shown prominently on the homepage carousel — the first thing customers see when they open the app.",
-    tip: "Best for brand awareness. Carousel placements typically get 3-5× more impressions than organic listings.",
-  },
-  inline: {
-    where: "In-feed search results",
-    benefit: "Your listing appears within search results marked as sponsored — customers discover you while actively browsing.",
-    tip: "Best for steady traffic. In-feed ads blend naturally and get high click-through rates from motivated searchers.",
-  },
-  top_result: {
-    where: "Top of search results",
-    benefit: "Your business appears as the very first result when customers search — maximum visibility for high-intent buyers.",
-    tip: "Best for conversions. Top-result placement captures customers who are ready to buy, driving up to 10× more leads.",
-  },
-};
+// Every plan gets the same placements today; plans differ in length and price.
+// Keep this true: no multipliers we can't show from the owner's own numbers.
+const boostWhere =
+  "A Sponsored spot on Home and Explore, first in your categories, and first in matching searches, for customers near you.";
+const boostWhat =
+  "Customers nearby see your business and your best items before anyone else's. You get a report of how often you were shown and how many tapped through.";
+const perDay = (plan: SponsorshipPlan) => Math.max(1, Math.round(plan.price / plan.duration));
 
 const PlanCard = ({ plan, onSelect, activeUntil }: { plan: SponsorshipPlan; onSelect: (plan: SponsorshipPlan) => void; activeUntil?: string }) => {
   const now = useNow();
   const [isExpanded, setIsExpanded] = useState(false);
-  const benefits = boostBenefits[plan.type];
+  const benefits = {
+    where: boostWhere,
+    benefit: boostWhat,
+    tip: `About ₹${perDay(plan)} a day. It runs until its ${plan.duration} days or its ₹${plan.price} budget are used up, whichever comes first.`,
+  };
   const isActive = !!activeUntil;
   const daysLeft = activeUntil
     ? Math.max(0, Math.ceil((new Date(activeUntil).getTime() - now) / 86400000))
@@ -640,7 +636,7 @@ const PlanCard = ({ plan, onSelect, activeUntil }: { plan: SponsorshipPlan; onSe
             <h4 className="text-sm font-bold text-slate-800 dark:text-white">{plan.name}</h4>
             <span className="text-base font-bold text-indigo-600">₹{plan.price}</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{plan.duration} days · {typeLabels[plan.type]}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Up to {plan.duration} days · about ₹{perDay(plan)} a day</p>
           {isActive && (
             <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
               Active now · {daysLeft} day{daysLeft === 1 ? "" : "s"} left — renew when it ends
@@ -694,7 +690,7 @@ const PlanCard = ({ plan, onSelect, activeUntil }: { plan: SponsorshipPlan; onSe
               <div className="flex gap-2">
                 <IonIcon icon={flashOutline} className="text-amber-500 text-sm flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Pro tip</p>
+                  <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">How long it runs</p>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{benefits.tip}</p>
                 </div>
               </div>
@@ -741,7 +737,9 @@ const SponsorshipCard = ({
             <IonIcon icon={typeIcons[sponsorship.type]} className="text-white text-sm" />
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-800 dark:text-white">{typeLabels[sponsorship.type]} Sponsorship</p>
+            <p className="text-xs font-bold text-slate-800 dark:text-white">
+              {sponsorship.isTrial ? "Free boost" : `${typeLabels[sponsorship.type]} Sponsorship`}
+            </p>
             <p className={`text-[10px] ${isExhausted ? "text-red-500" : isExpired ? "text-slate-400" : "text-slate-500 dark:text-slate-400"}`}>
               {getStatusLabel()}
             </p>

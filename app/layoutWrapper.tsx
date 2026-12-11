@@ -36,6 +36,7 @@ import OfflineBanner from "./components/offline-banner";
 import AppUpdatePrompt from "./components/app-update-prompt";
 import WhatsAppConsentPrompter from "./components/whatsapp-consent-prompter";
 import AppReviewPrompter from "./components/app-review-prompter";
+import BoostSpotlight from "./components/monetization/boost-spotlight";
 import LegalGate from "@/app/components/legal/legal-gate";
 import PendingLinkOpener from "./components/pending-link-opener";
 import MaintenanceGate from "./components/maintenance-gate";
@@ -507,6 +508,7 @@ export const LayoutWrapper = ({ children }: { children: React.ReactNode }) => {
                   <LegalGate />
                   <WhatsAppConsentPrompter />
                   <AppReviewPrompter />
+                  <BoostSpotlight />
                   <AppToast />
                   <PostHogIdentifyBridge />
                   <InappropriateContentHandler />

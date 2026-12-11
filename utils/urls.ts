@@ -87,6 +87,8 @@ export const PRODUCT_URLS = {
   BY_ID: (id: string) => `/products/${id}`,
   CREATE: "/products",
   MINE: "/products/mine",
+  BOOST_TRIAL: "/products/mine/boost-trial",
+  BOOST_TRIAL_CLAIM: "/products/mine/boost-trial/claim",
   UPDATE: (id: string) => `/products/${id}`,
   DELETE: (id: string) => `/products/${id}`,
   UPLOAD_IMAGE: "/products/upload-image",

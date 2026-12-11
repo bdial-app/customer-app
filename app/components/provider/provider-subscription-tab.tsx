@@ -279,7 +279,6 @@ const ProviderSubscriptionTab = () => {
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     <FeatureChip label={`${plan.maxActiveDeals === -1 ? "∞" : plan.maxActiveDeals} active deals`} />
                     <FeatureChip label={`${plan.monthlyLeadUnlocks === -1 ? "∞" : plan.monthlyLeadUnlocks} lead unlocks/mo`} />
-                    {plan.sponsorshipTypes && <FeatureChip label={`${plan.sponsorshipTypes.length} boost types`} />}
                   </div>
                   {billingInterval === "yearly" && (
                     <p className="text-[10px] text-slate-400 mt-1">₹{price} billed yearly</p>
@@ -319,12 +318,8 @@ const ProviderSubscriptionTab = () => {
                           ? "Unlock every interested customer's contact details — never miss a potential sale."
                           : `Unlock up to ${plan.monthlyLeadUnlocks} customer contacts per month. See who's interested and reach out directly.`}
                       />
-                      {plan.sponsorshipTypes && plan.sponsorshipTypes.length > 0 && (
-                        <PlanBenefit
-                          title={`${plan.sponsorshipTypes.length} Boost Type${plan.sponsorshipTypes.length > 1 ? "s" : ""}`}
-                          description={`Access ${plan.sponsorshipTypes.join(", ")} placements to get featured in search results and the homepage — drive up to 5× more views.`}
-                        />
-                      )}
+                      {/* Plans don't include boosts yet (sponsorship_types isn't granted
+                          by the server), so they aren't promised here. */}
                       <PlanBenefit
                         title="Priority Listing"
                         description={plan.slug === "pro"

@@ -662,6 +662,8 @@ export interface SponsoredListing {
   billingMode?: 'paid' | 'free';
   source?: 'provider_paid' | 'admin_granted';
   approvalStatus?: 'pending_approval' | 'approved' | 'rejected';
+  /** The free boost earned by listing priced items (doesn't block buying a plan). */
+  isTrial?: boolean;
 }
 
 /** Complimentary placements have a ₹0 budget by design — never "exhausted". */
