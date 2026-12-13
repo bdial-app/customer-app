@@ -25,6 +25,8 @@ import {
   useDeleteProduct,
 } from "@/hooks/useProduct";
 import { uploadProductImage } from "@/services/product.service";
+import axios from "axios";
+import { isNetworkError } from "@/utils/axios";
 import {
   ManagePage,
   SectionHeader,
@@ -68,6 +70,59 @@ type EditableProduct = ProviderDetailsProduct & { keywords?: string[] };
 
 type Filter = "all" | "product" | "service" | "hidden";
 
+const MAX_KEYWORDS = 15;
+
+/**
+ * Upload photos two at a time (five at once over slow mobile data starve each
+ * other), skipping any already uploaded. A dropped connection gets a second
+ * try; a photo the server refused doesn't, as it would only be refused again.
+ */
+async function uploadPhotos(files: File[], uploaded: WeakMap<File, string>) {
+  const queue = files.filter((f) => !uploaded.has(f));
+  const worker = async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) {
+      const file = f;
+      const { url } = await uploadProductImage(file).catch((err) =>
+        serverRefused(err) ? Promise.reject(err) : uploadProductImage(file),
+      );
+      uploaded.set(file, url);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
+
+const serverRefused = (err: unknown) =>
+  axios.isAxiosError(err) && !!err.response && err.response.status >= 400 && err.response.status < 500;
+
+function serverMessage(err: unknown): string | null {
+  if (!axios.isAxiosError(err)) return null;
+  const msg = (err.response?.data as { message?: unknown } | undefined)?.message;
+  if (Array.isArray(msg)) return msg.filter((m) => typeof m === "string").join(". ") || null;
+  return typeof msg === "string" && msg.trim() ? msg : null;
+}
+
+function uploadErrorText(err: unknown, count: number): string {
+  if (serverRefused(err)) {
+    const msg = (serverMessage(err) ?? "").toLowerCase();
+    if (msg.includes("size") || (axios.isAxiosError(err) && err.response?.status === 413)) {
+      return "One of the photos is too large. Please remove it and pick another.";
+    }
+    if (msg.includes("type") || msg.includes("format")) {
+      return "One of the photos is in a format we can't use. Please remove it and pick a JPG or PNG photo.";
+    }
+    return "One of the photos couldn't be used. Please remove it and pick another.";
+  }
+  return count === 1
+    ? "The photo didn't upload. Check your connection and tap Save again."
+    : "Some photos didn't upload. Check your connection and tap Save again.";
+}
+
+function saveErrorText(err: unknown): string {
+  if (serverRefused(err)) return serverMessage(err) ?? "This couldn't be saved. Please check the details and try again.";
+  if (isNetworkError(err)) return "Couldn't reach Tijarah. Check your connection and tap Save again.";
+  return "Something went wrong. Please try again.";
+}
+
 const productSchema = Yup.object({
   name: Yup.string().required("Product name is required").max(150),
   price: Yup.string().nullable(),
@@ -100,7 +155,10 @@ const ProviderProductsTab = ({
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Remounts the form on every open so it always starts fresh.
   const [formKey, setFormKey] = useState(0);
-  const [contentFlagged, setContentFlagged] = useState(false);
+  // false, true, or the word to remove.
+  const [contentFlagged, setContentFlagged] = useState<boolean | string>(false);
+  // Photos already uploaded by an earlier try of Save, so a retry only saves.
+  const uploadedRef = useRef(new WeakMap<File, string>());
   const [filter, setFilter] = useState<Filter>("all");
   // Type a brand-new item starts as (only differs when opened via autoAdd).
   const [presetType, setPresetType] = useState<"product" | "service">("product");
@@ -380,11 +438,13 @@ const ProviderProductsTab = ({
         validationSchema={productSchema}
         enableReinitialize
         onSubmit={async (values) => {
-          // Content sanitization
+          // Content sanitization (the same word list the server uses, so a
+          // listing it would refuse is caught before any photo goes up).
           const nameCheck = checkContent(values.name);
           const descCheck = checkContent(values.description || "");
           if (nameCheck.flagged || descCheck.flagged) {
-            setContentFlagged(true);
+            const word = [...nameCheck.flaggedWords, ...descCheck.flaggedWords].find((w) => !w.startsWith("["));
+            setContentFlagged(word ?? true);
             return;
           }
           setContentFlagged(false);
@@ -392,44 +452,42 @@ const ProviderProductsTab = ({
           // Collect server URLs that the user kept
           const keptServerUrls = photoPreviews.filter((u) => !u.startsWith("blob:"));
 
-          // Upload new files. Each gets a second try (a dropped connection or a
-          // server waking up shouldn't lose the photo); if one still fails,
+          // Upload new files, two at a time. A photo that already went up in an
+          // earlier try of this Save isn't sent again. If one still fails,
           // nothing is saved, so the owner can tap Save again with photos intact.
-          let newUrls: string[] = [];
           if (photoFiles.length > 0) {
             setIsUploading(true);
             setPhotoError(null);
             try {
-              const results = await Promise.all(
-                photoFiles.map((f) => uploadProductImage(f).catch(() => uploadProductImage(f))),
-              );
-              newUrls = results.map((r) => r.url);
-            } catch {
-              setPhotoError(
-                photoFiles.length === 1
-                  ? "The photo didn't upload. Check your connection and tap Save again."
-                  : "Some photos didn't upload. Check your connection and tap Save again.",
-              );
+              await uploadPhotos(photoFiles, uploadedRef.current);
+            } catch (err) {
+              setPhotoError(uploadErrorText(err, photoFiles.length));
               return;
             } finally {
               setIsUploading(false);
             }
           }
+          const newUrls = photoFiles.map((f) => uploadedRef.current.get(f)!);
 
           const photoUrls = [...keptServerUrls, ...newUrls];
+          const price = values.price ? Math.round(parseFloat(values.price) * 100) / 100 : undefined;
 
           const payload = {
             name: values.name.trim(),
             description: values.description?.trim() || undefined,
-            price: values.price ? parseFloat(values.price) : undefined,
+            price: price != null && Number.isFinite(price) ? price : undefined,
             currency: values.currency || "INR",
             productType: values.productType || "product",
             categoryId: values.categoryId || undefined,
             subcategoryId: values.subcategoryId || undefined,
             photoUrl: photoUrls[0] || undefined,
             photoUrls,
+            // The server takes at most 15 keywords.
             keywords: values.keywords
-              ? values.keywords.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean)
+              ? [...new Set(values.keywords.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean))].slice(
+                  0,
+                  MAX_KEYWORDS,
+                )
               : undefined,
           };
 
@@ -477,11 +535,15 @@ const ProviderProductsTab = ({
                   {contentFlagged && (
                     <p className="text-[12px] font-medium text-rose-500 text-center flex items-center justify-center gap-1">
                       <IonIcon icon={alertCircleOutline} className="text-[14px]" />
-                      Please remove inappropriate words from the name or description.
+                      {typeof contentFlagged === "string"
+                        ? `Please remove "${contentFlagged}" from the name or description.`
+                        : "Please remove inappropriate words from the name or description."}
                     </p>
                   )}
                   {(createMutation.isError || updateMutation.isError) && (
-                    <p className="text-[12px] font-medium text-rose-500 text-center">Something went wrong. Please try again.</p>
+                    <p className="text-[12px] font-medium text-rose-500 text-center">
+                      {saveErrorText(createMutation.error ?? updateMutation.error)}
+                    </p>
                   )}
                   <PrimaryButton
                     full
