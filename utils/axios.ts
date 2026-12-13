@@ -164,6 +164,13 @@ apiClient.interceptors.request.use((config) => {
   // axios retries / React-Query retries can handle it.
   // Only block for truly-offline scenarios where the device has been offline for a while.
 
+  // Uploads carry a photo or a document, which can take far longer than 20s on
+  // slow mobile data (a 280 KB photo already took 13s for one owner). Give them
+  // two minutes unless the caller asked for something else.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData && (config.timeout ?? 0) <= 20_000) {
+    config.timeout = 120_000;
+  }
+
   const token = getTokenSync();
   if (token) {
     // Proactively clear expired tokens rather than sending them

@@ -88,8 +88,16 @@ const isImage = (file: File) =>
 
 /** One photo, ready to upload. Non-images (PDFs) come back unchanged. */
 export function optimizeImage(file: File, use: ImageUse): Promise<File> {
+  // Already made by this function (shrunk when picked, then handed to an
+  // upload): don't spend another decode on it.
+  if (ready.has(file)) return Promise.resolve(file);
   // One at a time: a few large photos decoded together can crash a phone.
-  const run = queue.then(() => optimizeNow(file, use));
+  const run = queue
+    .then(() => optimizeNow(file, use))
+    .then((out) => {
+      ready.add(out);
+      return out;
+    });
   queue = run.then(
     () => undefined,
     () => undefined,
@@ -103,6 +111,12 @@ export async function optimizeImages(files: File[], use: ImageUse): Promise<File
 }
 
 let queue: Promise<void> = Promise.resolve();
+const ready = new WeakSet<File>();
+
+// No upload endpoint can read HEIC (the server's image library has no HEVC
+// decoder), so a HEIC the phone can't convert must be refused here, with a
+// way out, rather than uploaded and rejected as if the connection failed.
+const isHeic = (file: File) => /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 
 // ─── Implementation ──────────────────────────────────────────────────
 
@@ -135,6 +149,11 @@ async function optimizeNow(file: File, use: ImageUse): Promise<File> {
     return new File([blob], `${base}.${ext}`, { type: blob.type, lastModified: Date.now() });
   } catch (err) {
     if (process.env.NODE_ENV !== "production") console.warn("[optimizeImage] falling back to original:", err);
+    if (isHeic(file)) {
+      throw new UploadFileError(
+        "This photo is in HEIC format, which this phone can't convert. Please pick a JPG or PNG photo, or set your camera to save photos as JPEG.",
+      );
+    }
     if (file.size <= SERVER_MAX_BYTES) return file;
     throw new UploadFileError(
       "This photo couldn't be processed on your phone. Please choose a JPG or PNG photo, or take a new one.",
