@@ -510,7 +510,7 @@ export const LayoutWrapper = ({ children }: { children: React.ReactNode }) => {
                   <WhatsAppConsentPrompter />
                   <AppReviewPrompter />
                   <BoostSpotlight />
-                  {isNativePlatform() && <PopupAds />}
+                  <PopupAds />
                   <AppToast />
                   <PostHogIdentifyBridge />
                   <InappropriateContentHandler />
