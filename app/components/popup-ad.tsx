@@ -1,12 +1,15 @@
 "use client";
 /**
- * The paid pamphlet shown when someone opens the app: one per open, each
- * running ad in turn (utils/popup-ads).
+ * The paid pamphlet shown when someone opens the app or the website: one per
+ * open, each running ad in turn (utils/popup-ads).
  *
- *   an open    a fresh launch, or coming back after 30 minutes away
+ *   an open    a fresh launch (on the website, a new tab), or coming back
+ *              after 30 minutes away
  *   shown      once the home screen is loaded and nothing else is on it
  *   never      on someone's first ever launch, when a link or notification
- *              opened the app, in business mode, or twice in one open
+ *              opened the app, in business mode, to search engines, or twice
+ *              in one open. Only on the home screen, so a shared business
+ *              page opens without one.
  *
  * If the moment doesn't come soon after opening, this open goes without one.
  */
@@ -24,7 +27,6 @@ import { useIsClient } from "@/hooks/useIsClient";
 import { useStorageReady } from "@/hooks/useStorageReady";
 import { countPopupAd, getPopupAds, type PopupAd } from "@/services/popup-ads.service";
 import { isDeepLinkLaunch } from "@/utils/deep-link";
-import { isNativePlatform } from "@/utils/platform";
 import { adsInTurn, rememberShown } from "@/utils/popup-ads";
 import { claimSessionPrompt, resetSessionPrompt } from "@/utils/session-prompt";
 import { hasSeenWelcomeTour, isWelcomeTourShowing } from "@/utils/welcome-tour";
@@ -38,6 +40,12 @@ const SETTLE_MS = 1200;
 const CHECK_EVERY_MS = 300;
 /** A link that arrives just before we hear the app is back is what opened it. */
 const LINK_LEAD_MS = 3000;
+
+/** Search engines and page checkers aren't people; and Google marks down pages that open with a popup. */
+const isRobot = () =>
+  typeof navigator === "undefined" ||
+  navigator.webdriver ||
+  /bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent);
 
 const loadImage = (src: string) =>
   new Promise<boolean>((resolve) => {
@@ -93,7 +101,7 @@ export default function PopupAds() {
 
   // Count the opens: this launch, then each return after a while away.
   useEffect(() => {
-    if (!isNativePlatform() || !storageReady) return;
+    if (!storageReady || isRobot()) return;
     // Someone's very first launch belongs to the welcome tour.
     const firstLaunch = !hasSeenWelcomeTour() || isWelcomeTourShowing();
     if (!firstLaunch && !isDeepLinkLaunch()) setOpenNumber(1);
@@ -240,7 +248,7 @@ function Pamphlet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[9990] flex items-center justify-center p-5 bg-slate-950/70"
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-5 bg-slate-950/70"
           onClick={onClose}
         >
           <motion.div
