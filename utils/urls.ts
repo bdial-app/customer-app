@@ -119,6 +119,11 @@ export const EXPLORE_URLS = {
   DEALS: '/explore/deals',
 };
 
+export const POPUP_AD_URLS = {
+  LIST: "/popup-ads",
+  COUNT: (id: string, what: "view" | "tap") => `/popup-ads/${id}/${what}`,
+};
+
 export const INVITE_URLS = {
   TRACK: '/invite/track',
   COUNT: '/invite/count',
