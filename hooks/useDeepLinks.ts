@@ -78,7 +78,7 @@ export function useDeepLinks() {
  * - tijarah://provider-details?id=xxx (custom scheme)
  * - Deep link data format used by notifications
  */
-function parseAppUrl(url: string): string | null {
+export function parseAppUrl(url: string): string | null {
   try {
     const parsed = new URL(url);
     let pathname: string;

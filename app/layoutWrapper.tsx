@@ -40,6 +40,7 @@ import BoostSpotlight from "./components/monetization/boost-spotlight";
 import LegalGate from "@/app/components/legal/legal-gate";
 import PendingLinkOpener from "./components/pending-link-opener";
 import MaintenanceGate from "./components/maintenance-gate";
+import PopupAds from "./components/popup-ad";
 import PermissionPrompt from "./components/permission-prompt";
 import DeepLinkLoadingScreen from "./components/deep-link-loading-screen";
 import WelcomeTour from "./components/onboarding/welcome-tour";
@@ -509,6 +510,7 @@ export const LayoutWrapper = ({ children }: { children: React.ReactNode }) => {
                   <WhatsAppConsentPrompter />
                   <AppReviewPrompter />
                   <BoostSpotlight />
+                  {isNativePlatform() && <PopupAds />}
                   <AppToast />
                   <PostHogIdentifyBridge />
                   <InappropriateContentHandler />
