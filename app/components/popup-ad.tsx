@@ -254,7 +254,7 @@ function Pamphlet({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Sponsored"
+            aria-label="Advertisement"
             initial={{ scale: 0.94, y: 12 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.97 }}
@@ -262,8 +262,7 @@ function Pamphlet({
             className="max-w-[420px] flex flex-col gap-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-6">
-              <span className="text-xs font-medium text-white/80">Sponsored</span>
+            <div className="flex items-center justify-end">
               <button
                 type="button"
                 onClick={onClose}
