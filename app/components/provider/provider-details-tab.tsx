@@ -25,6 +25,8 @@ import {
 import { Formik, type FormikProps } from "formik";
 import * as Yup from "yup";
 import { isAxiosError } from "axios";
+import { UploadFileError } from "@/utils/compress-image";
+import { isNetworkError } from "@/utils/axios";
 import { ProviderData } from "@/services/provider.service";
 import { useUpdateProvider, useUpdateContactNumber } from "@/hooks/useMyProvider";
 import { useUploadProfileImage } from "@/hooks/usePhotos";
@@ -111,6 +113,25 @@ const valuesFor = (provider: ProviderData): DetailsFormValues => ({
   linkedinHandle: provider.linkedinHandle || "",
 });
 
+/** Why a cover photo or logo didn't upload, in words the owner can act on. */
+function photoErrorText(err: unknown, what: "photo" | "logo"): string {
+  // Refused on the phone: too large, or HEIC the phone can't convert.
+  if (err instanceof UploadFileError) return err.message;
+  if (isAxiosError(err) && err.response) {
+    const { status, data } = err.response;
+    const raw = (data as { message?: unknown } | undefined)?.message;
+    const msg = (Array.isArray(raw) ? raw.join(" ") : typeof raw === "string" ? raw : "").toLowerCase();
+    if (status === 413 || msg.includes("size")) return `That ${what} is too large. Please pick a smaller one.`;
+    if (msg.includes("type") || msg.includes("format")) {
+      return `That ${what} is in a format we can't use. Please pick a JPG or PNG photo.`;
+    }
+    if (status >= 500) return `Something went wrong on our side. Please try the ${what} again in a minute.`;
+    return `That ${what} couldn't be used. Please pick another one.`;
+  }
+  if (isNetworkError(err)) return `The ${what} didn't upload. Check your connection and try again.`;
+  return `The ${what} didn't upload. Please try again.`;
+}
+
 const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const [editor, setEditor] = useState<DetailsEditor | null>(null);
   const [readSheet, setReadSheet] = useState<"description" | "address" | null>(null);
@@ -121,8 +142,9 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const uploadImageMutation = useUploadProfileImage();
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const profileInputRef = useRef<HTMLInputElement>(null);
-  const [bannerError, setBannerError] = useState(false);
-  const [profileError, setProfileError] = useState(false);
+  // The reason a cover photo or logo is missing, shown under it.
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<"banner" | "profile" | null>(null);
@@ -284,13 +306,13 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setBannerError(false);
+    setBannerError(null);
     setBannerPreview(URL.createObjectURL(file));
     uploadImageMutation.mutate(
       { providerId: provider.id, file, field: "bannerImageUrl" },
       {
         onSuccess: () => setBannerPreview(null),
-        onError: () => { setBannerPreview(null); setBannerError(true); },
+        onError: (err) => { setBannerPreview(null); setBannerError(photoErrorText(err, "photo")); },
       },
     );
     e.target.value = "";
@@ -299,13 +321,13 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setProfileError(false);
+    setProfileError(null);
     setProfilePreview(URL.createObjectURL(file));
     uploadImageMutation.mutate(
       { providerId: provider.id, file, field: "profilePhotoUrl" },
       {
         onSuccess: () => setProfilePreview(null),
-        onError: () => { setProfilePreview(null); setProfileError(true); },
+        onError: (err) => { setProfilePreview(null); setProfileError(photoErrorText(err, "logo")); },
       },
     );
     e.target.value = "";
@@ -314,7 +336,7 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const handleRemoveBanner = () => {
     if (uploadImageMutation.isPending || updateMutation.isPending) return;
     setBannerPreview(null);
-    setBannerError(false);
+    setBannerError(null);
     updateMutation.mutate({
       id: provider.id,
       payload: { bannerImageUrl: null },
@@ -324,7 +346,7 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
   const handleRemoveProfile = () => {
     if (uploadImageMutation.isPending || updateMutation.isPending) return;
     setProfilePreview(null);
-    setProfileError(false);
+    setProfileError(null);
     updateMutation.mutate({
       id: provider.id,
       payload: { profilePhotoUrl: null },
@@ -350,8 +372,8 @@ const ProviderDetailsTab = ({ provider }: ProviderDetailsTabProps) => {
 
   const bannerSrc = (bannerPreview || provider.bannerImageUrl) && !bannerError ? bannerPreview || provider.bannerImageUrl : null;
   const logoSrc = (profilePreview || provider.profilePhotoUrl) && !profileError ? profilePreview || provider.profilePhotoUrl : null;
-  const onBannerImgError = () => { if (!bannerPreview) setBannerError(true); };
-  const onLogoImgError = () => { if (!profilePreview) setProfileError(true); };
+  const onBannerImgError = () => { if (!bannerPreview) setBannerError("That photo didn’t open. Please upload it again."); };
+  const onLogoImgError = () => { if (!profilePreview) setProfileError("That logo didn’t open. Please upload it again."); };
 
   const pinned = !!(provider.latitude && provider.longitude);
   const roughPin = pinned && provider.geocodePrecision === "city";
