@@ -673,8 +673,8 @@ export function PhotosSheet({
   logoSrc: string | null;
   bannerUploading: boolean;
   logoUploading: boolean;
-  bannerError: boolean;
-  logoError: boolean;
+  bannerError: string | null;
+  logoError: string | null;
   onBannerImgError: () => void;
   onLogoImgError: () => void;
   busy: boolean;
@@ -699,7 +699,7 @@ export function PhotosSheet({
             )}
             {bannerUploading && <span className="absolute inset-0 flex items-center justify-center">{spin}</span>}
           </div>
-          {bannerError && <ErrorLine>That photo didn’t upload or open. Please try another one.</ErrorLine>}
+          {bannerError && <ErrorLine>{bannerError}</ErrorLine>}
           <PhotoActions has={!!bannerSrc} busy={busy} onUpload={onPickBanner} onRemove={onRemoveBanner} uploadLabel="Add cover photo" />
         </Section>
 
@@ -727,7 +727,7 @@ export function PhotosSheet({
               )}
             </div>
           </div>
-          {logoError && <ErrorLine>That logo didn’t upload or open. Please try another one.</ErrorLine>}
+          {logoError && <ErrorLine>{logoError}</ErrorLine>}
         </Section>
       </div>
     </ManageSheet>
