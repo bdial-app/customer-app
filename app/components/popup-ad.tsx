@@ -227,7 +227,8 @@ function Pamphlet({
         },
       }
     : null;
-  // Leaves room for the row above and the button below on short screens.
+  // Kept to a pamphlet's size, not the whole screen: at most 60% of the height,
+  // and still leaves room for the row above and the button below on short screens.
   const image = ad && (
     // eslint-disable-next-line @next/next/no-img-element -- already loaded, any shape
     <img
@@ -235,7 +236,7 @@ function Pamphlet({
       alt="Advertisement"
       draggable={false}
       className="block self-center mx-auto max-w-full w-auto h-auto rounded-2xl shadow-2xl"
-      style={{ maxHeight: "calc(100dvh - 200px - var(--sat, env(safe-area-inset-top)) - var(--sab, env(safe-area-inset-bottom)))" }}
+      style={{ maxHeight: "min(60dvh, calc(100dvh - 200px - var(--sat, env(safe-area-inset-top)) - var(--sab, env(safe-area-inset-bottom))))" }}
     />
   );
 
@@ -259,7 +260,7 @@ function Pamphlet({
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.97 }}
             transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-            className="max-w-[420px] flex flex-col gap-2"
+            className="max-w-[min(280px,72vw)] sm:max-w-[380px] flex flex-col gap-2"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-end">
@@ -267,16 +268,16 @@ function Pamphlet({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="w-11 h-11 -mr-1 rounded-full bg-white text-slate-900 flex items-center justify-center active:scale-95 transition-transform"
+                className="w-9 h-9 -mr-1 rounded-full bg-white text-slate-900 flex items-center justify-center active:scale-95 transition-transform"
               >
-                <IonIcon icon={closeIcon} className="text-2xl" />
+                <IonIcon icon={closeIcon} className="text-xl" />
               </button>
             </div>
             {linkProps ? <a {...linkProps} aria-hidden tabIndex={-1}>{image}</a> : image}
             {linkProps && link && (
               <a
                 {...linkProps}
-                className="mt-1 w-full py-3 rounded-xl bg-amber-500 text-white text-sm font-bold text-center active:scale-95 transition-transform"
+                className="mt-1 w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold text-center active:scale-95 transition-transform"
               >
                 {actionLabel(link)}
               </a>
